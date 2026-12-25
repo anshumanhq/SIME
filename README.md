@@ -20,6 +20,24 @@ SIME is a college club institutional memory platform for **Samrat Ashok Rajkiya 
 - **Bot:** Telegraf + WhatsApp Cloud API
 - **Deploy:** Vercel (web) + Render (bot) + GitHub Actions (CI)
 
+## Live Deployments
+
+[![Vercel](https://img.shields.io/badge/Vercel-Live-000000?logo=vercel)](https://sime-zeta.vercel.app)
+[![Render](https://img.shields.io/badge/Render-Live-46E3B7?logo=render&logoColor=000)](https://sime-vd0y.onrender.com/health)
+
+* **Web App:** https://sime-zeta.vercel.app
+* **Bot Worker:** https://sime-vd0y.onrender.com
+* **Health Endpoint:** https://sime-vd0y.onrender.com/health
+
+## Project Status
+
+| Phase / Batch | Status | Notes |
+|---|---|---|
+| Phase 0–1 (Foundation & MVP) | Complete | Auth, RLS, memory CRUD, semantic search |
+| Phase 2 (Automation) | Complete | Doc templates (`[[token]]`), PDF summary, Drive hook |
+| Phase 3 (Scale) | Complete | Mentor matching, Kanban task board, analytics |
+| Phase 4 (Deploy & Tests) | Live | `memory` 5/5, `rls` 5/5, `bot` 3/3, `docs` 3/3 |
+
 ## Quick Start (5 Minutes)
 
 ```bash
