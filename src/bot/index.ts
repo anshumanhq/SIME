@@ -12,7 +12,11 @@ function requireEnv(name: string): string {
 
 async function main(): Promise<void> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const port = Number(process.env.BOT_PORT || 3001);
+  const port = Number(process.env.PORT || process.env.BOT_PORT || 3001);
+
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`SIME bot health server listening on http://0.0.0.0:${port}/health`);
+  });
   const whatsappConfigured = Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
 
   let telegramActive = false;
