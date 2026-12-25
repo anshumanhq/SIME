@@ -2,8 +2,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
+function requireValue(value: string | undefined, name: string): string {
   if (!value || value.trim().length === 0) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
@@ -11,14 +10,26 @@ function requireEnv(name: string): string {
 }
 
 export function createBrowserSupabaseClient(): SupabaseClient<Database> {
-  const url = requireEnv('NEXT_PUBLIC_SUPABASE_URL');
-  const anonKey = requireEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  const url = requireValue(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    'NEXT_PUBLIC_SUPABASE_URL'
+  );
+  const anonKey = requireValue(
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY'
+  );
   return createClient<Database>(url, anonKey);
 }
 
 export function createServerSupabaseClient(accessToken?: string): SupabaseClient<Database> {
-  const url = requireEnv('NEXT_PUBLIC_SUPABASE_URL');
-  const anonKey = requireEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  const url = requireValue(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    'NEXT_PUBLIC_SUPABASE_URL'
+  );
+  const anonKey = requireValue(
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY'
+  );
   return createClient<Database>(url, anonKey, {
     global: accessToken
       ? { headers: { Authorization: `Bearer ${accessToken}` } }
@@ -28,8 +39,14 @@ export function createServerSupabaseClient(accessToken?: string): SupabaseClient
 }
 
 export function createServiceSupabaseClient(): SupabaseClient<Database> {
-  const url = requireEnv('NEXT_PUBLIC_SUPABASE_URL');
-  const serviceKey = requireEnv('SUPABASE_SERVICE_KEY');
+  const url = requireValue(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    'NEXT_PUBLIC_SUPABASE_URL'
+  );
+  const serviceKey = requireValue(
+    process.env.SUPABASE_SERVICE_KEY,
+    'SUPABASE_SERVICE_KEY'
+  );
   return createClient<Database>(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
