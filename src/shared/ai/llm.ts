@@ -1,3 +1,9 @@
+export interface GenerateTextOptions {
+  systemInstruction?: string;
+  temperature?: number;
+  jsonMode?: boolean;
+}
+
 interface GeminiGenerateResponse {
   candidates?: Array<{
     content?: {
@@ -12,7 +18,15 @@ interface OpenRouterResponse {
   }>;
 }
 
-export async function generateText(prompt: string, systemInstruction?: string): Promise<string> {
+export async function generateText(
+  prompt: string,
+  options?: string | GenerateTextOptions
+): Promise<string> {
+  const opts: GenerateTextOptions =
+    typeof options === 'string' ? { systemInstruction: options } : options ?? {};
+
+  const { systemInstruction, temperature, jsonMode } = opts;
+
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const models = [
     process.env.GEMINI_MODEL?.trim(),
@@ -26,6 +40,15 @@ export async function generateText(prompt: string, systemInstruction?: string): 
   if (geminiKey) {
     for (const model of models) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+
+      const generationConfig: Record<string, unknown> = {};
+      if (typeof temperature === 'number') {
+        generationConfig.temperature = temperature;
+      }
+      if (jsonMode) {
+        generationConfig.responseMimeType = 'application/json';
+      }
+
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -34,6 +57,7 @@ export async function generateText(prompt: string, systemInstruction?: string): 
             ? { system_instruction: { parts: [{ text: systemInstruction }] } }
             : {}),
           contents: [{ parts: [{ text: prompt }] }],
+          ...(Object.keys(generationConfig).length > 0 ? { generationConfig } : {}),
         }),
       });
 
@@ -67,6 +91,8 @@ export async function generateText(prompt: string, systemInstruction?: string): 
       },
       body: JSON.stringify({
         model: orModel,
+        ...(typeof temperature === 'number' ? { temperature } : {}),
+        ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
         messages: [
           ...(systemInstruction ? [{ role: 'system', content: systemInstruction }] : []),
           { role: 'user', content: prompt },
