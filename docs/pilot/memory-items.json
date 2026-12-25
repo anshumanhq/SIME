@@ -1,0 +1,202 @@
+[
+  {
+    "club_slug": "sarec-stic",
+    "title": "Auditorium Booking Lead Time",
+    "content": "Submit signed auditorium permission letters to the faculty advisor and admin desk at least 7 working days before the event.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 1.0,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "GST Bills for Reimbursement",
+    "content": "Attach original vendor receipts or GST invoices for flex banners, certificates, and refreshments before submitting budget claims.",
+    "memory_type": "budget",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 1.0,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Lab Projector Backup Kit",
+    "content": "Carry HDMI-to-VGA adapters, a presenter clicker, and a backup Linux/Windows laptop for CS Lab 1 sessions.",
+    "memory_type": "lesson_learned",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.95,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Hackathon Judging Weights",
+    "content": "Standard evaluation weights: 40% working implementation, 30% problem fit, 20% UX/UI clarity, 10% demo pitch.",
+    "memory_type": "decision",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.94,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Handover SLA Window",
+    "content": "Complete role handover checklists, Google Drive folder transfers, and credential rotation within 14 days.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 1.0,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Participant CSV Columns",
+    "content": "Require full_name, roll_number, branch, year, email, and signature column in attendance sheets for event reports.",
+    "memory_type": "template",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.92,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Guest Wi-Fi MAC Request",
+    "content": "Send participant/speaker MAC address lists to the campus IT cell 48 hours before any hackathon or workshop.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.93,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Sponsor One-Pager",
+    "content": "Keep a single-page sponsorship tier PDF updated before each semester flagship competition.",
+    "memory_type": "faq",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.88,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Dispatch Register Entry",
+    "content": "Record outgoing approval note reference numbers in the club logbook after faculty signature.",
+    "memory_type": "contact",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.91,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Poster Crest Resolution",
+    "content": "Use vector/high-DPI SAREC crest assets so printed standees and certificates stay crisp.",
+    "memory_type": "lesson_learned",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.9,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Code Freeze Before Demo",
+    "content": "Enforce a 30-minute repo/deployment freeze before final hackathon demos to avoid live-push outages.",
+    "memory_type": "lesson_learned",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.92,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "PII Redaction in Exports",
+    "content": "Strip personal phone numbers and home addresses from exported WhatsApp chats before storing memories.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.98,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Certificate Name Verification",
+    "content": "Run a dry-run CSV check for spelling and capitalization before batch-generating e-certificates.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.91,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Audio Mic Check",
+    "content": "Test wired and lapel mics 20 minutes prior to seminar hall openings; keep spare AA/AAA cells.",
+    "memory_type": "lesson_learned",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.89,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Draft Photo Backup",
+    "content": "Upload event photos to the shared club Drive folder within 24 hours so report drafting is not blocked.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.93,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Room Key Return",
+    "content": "Return lab/hall keys immediately after cleanup and get acknowledgement from the caretaker.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.95,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Speaker Travel Policy",
+    "content": "Confirm reimbursement caps and required ticket proofs in writing before inviting external speakers.",
+    "memory_type": "budget",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.94,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Bot Rate Limit Guard",
+    "content": "Keep Telegram/WhatsApp bot rate limits at 20 requests/minute per user to protect free-tier quotas.",
+    "memory_type": "decision",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.9,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Grounding Check on Dates",
+    "content": "Verify event dates, venue names, and budget totals against the events table before approving generated docs.",
+    "memory_type": "sop",
+    "durability": "durable",
+    "source": "seed",
+    "confidence": 0.96,
+    "status": "approved"
+  },
+  {
+    "club_slug": "sarec-stic",
+    "title": "Ephemeral Standup Thread",
+    "content": "Temporary coordination note for today's volunteer shift assignments.",
+    "memory_type": "general",
+    "durability": "ephemeral",
+    "source": "telegram",
+    "confidence": 0.62,
+    "status": "draft"
+  }
+]

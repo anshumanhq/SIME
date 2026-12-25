@@ -1,0 +1,61 @@
+name: SIME CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    name: Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check if package.json exists
+        id: check_pkg
+        run: |
+          if [ -f "package.json" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.check_pkg.outputs.exists == 'true'
+        run: npm ci
+
+      - name: Run linter
+        if: steps.check_pkg.outputs.exists == 'true'
+        run: npm run lint --if-present
+
+      - name: Run typecheck
+        if: steps.check_pkg.outputs.exists == 'true'
+        run: npx tsc --noEmit
+
+      - name: Run tests
+        if: steps.check_pkg.outputs.exists == 'true'
+        run: npm test --if-present
+
+  secret-check:
+    name: Basic Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure no .env.local is committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env\.local$|(^|/)\.env$'; then
+            echo "ERROR: Real .env file found in git index!"
+            exit 1
+          fi
+          echo "OK: No secret env files tracked."
