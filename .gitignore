@@ -51,3 +51,6 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+#Trace and old files
+.trace/
