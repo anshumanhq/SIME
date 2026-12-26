@@ -1,6 +1,6 @@
 module.exports = {
   plugins: {
-    tailwindcss: {},
+    tailwindcss: { config: './src/web/tailwind.config.ts' },
     autoprefixer: {},
   },
 };
