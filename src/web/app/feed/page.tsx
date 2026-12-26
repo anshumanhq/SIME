@@ -84,7 +84,7 @@ export default function FeedPage() {
         const [postsRes, sessionRes] = await Promise.all([
           supabase
             .from('posts')
-            .select('*, author:campus_profiles(*)')
+            .select('*, author:campus_profiles!posts_author_id_fkey(*)')
             .order('created_at', { ascending: false })
             .limit(60),
           supabase.auth.getSession(),
@@ -122,7 +122,7 @@ export default function FeedPage() {
           if (!id) return;
           const { data } = await supabase
             .from('posts')
-            .select('*, author:campus_profiles(*)')
+            .select('*, author:campus_profiles!posts_author_id_fkey(*)')
             .eq('id', id)
             .maybeSingle();
           if (data && active) {

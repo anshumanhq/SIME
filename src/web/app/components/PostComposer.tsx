@@ -182,7 +182,7 @@ export function PostComposer({
           media_urls: mediaUrls,
           tags,
         })
-        .select('*, author:campus_profiles(*)')
+        .select('*, author:campus_profiles!posts_author_id_fkey(*)')
         .single();
 
       if (insertErr) throw insertErr;
