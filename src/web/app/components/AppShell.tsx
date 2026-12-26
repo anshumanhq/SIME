@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, User, Moon, Sun, PenSquare, Building2, Shield } from 'lucide-react';
+import { Home, Users, User, Moon, Sun, PenSquare, Building2, Shield, Megaphone } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
 import type { CampusProfile } from '@/shared/db/types';
 import { AuthNav } from './AuthNav';
@@ -86,8 +86,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const profileHref = myProfile?.username ? `/u/${myProfile.username}` : '/auth';
   const isFeed = pathname === '/' || pathname.startsWith('/feed');
   const isNetwork = pathname.startsWith('/network');
-  const isProfile = myProfile?.username ? pathname === `/u/${myProfile.username}` : false;
   const isCollege = pathname.startsWith('/college');
+  const isCommunity = pathname.startsWith('/community');
+  const isProfile = myProfile?.username ? pathname === `/u/${myProfile.username}` : false;
   const isAdminRoute = pathname.startsWith('/admin');
 
   const isAdmin = myProfile?.role === 'super_admin';
@@ -137,6 +138,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               }`}
             >
               College
+            </Link>
+            <Link
+              href="/community"
+              className={`py-1 border-b-2 whitespace-nowrap shrink-0 ${
+                isCommunity
+                  ? 'border-blue-700 dark:border-blue-400 text-slate-900 dark:text-white'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Community
             </Link>
             <Link
               href={profileHref}
@@ -208,6 +219,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span>College</span>
                 </Link>
                 <Link
+                  href="/community"
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                    isCommunity
+                      ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <Megaphone className="w-[18px] h-[18px]" />
+                  <span>Community</span>
+                </Link>
+                <Link
                   href={profileHref}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
                     isProfile
@@ -274,10 +296,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 pb-safe bg-white/95 dark:bg-[#11161f]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80">
-        <div className="grid grid-cols-5 h-full items-center">
+        <div className="grid grid-cols-6 h-full items-center">
           <Link
             href="/feed"
-            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-medium ${
               isFeed ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
@@ -286,7 +308,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <Link
             href="/network"
-            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-medium ${
               isNetwork ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
@@ -295,7 +317,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <Link
             href="/college"
-            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-medium ${
               isCollege ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
@@ -303,15 +325,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span>College</span>
           </Link>
           <Link
+            href="/community"
+            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-medium ${
+              isCommunity ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <Megaphone className="w-5 h-5" />
+            <span>Comm</span>
+          </Link>
+          <Link
             href="/feed#composer"
-            className="flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"
+            className="flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400"
           >
             <PenSquare className="w-5 h-5" />
             <span>Post</span>
           </Link>
           <Link
             href={profileHref}
-            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-medium ${
               isProfile ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >

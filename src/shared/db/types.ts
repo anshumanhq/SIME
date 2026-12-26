@@ -68,6 +68,50 @@ export interface Follow {
   created_at: string;
 }
 
+/* ============================================================
+ * Phase 3 — Community Feed
+ * ============================================================ */
+
+export interface CommunityDocument {
+  name: string;
+  url: string;
+  size: number;
+  mime: string;
+}
+
+export interface CommunityPollOption {
+  id: string;
+  label: string;
+}
+
+export interface CommunityPoll {
+  id: string;
+  post_id: string;
+  question: string;
+  options: CommunityPollOption[];
+  closes_at: string | null;
+}
+
+export interface CommunityPollVote {
+  poll_id: string;
+  user_id: string;
+  option_id: string;
+  created_at: string;
+}
+
+export interface CommunityPostWithAuthor {
+  id: string;
+  author_id: string;
+  title: string;
+  body: string;
+  media_urls: string[];
+  document_urls: CommunityDocument[];
+  is_pinned: boolean;
+  created_at: string;
+  author?: CampusProfile | null;
+  polls?: CommunityPoll[];
+}
+
 export interface Database {
   public: {
     Tables: {
