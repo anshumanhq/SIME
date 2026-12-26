@@ -9,6 +9,7 @@ import type { CampusProfile, PostWithAuthor } from '@/shared/db/types';
 import { formatCount, formatYearLabel } from '@/shared/lib/format';
 import { PostCard } from '../../components/PostCard';
 import { EditProfileModal } from '../../components/EditProfileModal';
+import { RoleBadge } from '../../components/RoleBadge';
 
 export default function StudentProfilePage() {
   const params = useParams<{ username: string }>();
@@ -201,9 +202,12 @@ export default function StudentProfilePage() {
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="font-display text-2xl font-bold">{profile.full_name}</h1>
-              {profile.is_verified && <BadgeCheck className="w-5 h-5 text-blue-700 dark:text-blue-400" />}
+              <RoleBadge role={profile.role} />
+              {profile.role === 'student' && profile.is_verified && (
+                <BadgeCheck className="w-5 h-5 text-blue-700 dark:text-blue-400" />
+              )}
             </div>
             <p className="text-sm text-slate-500">
               @{profile.username} · {profile.branch} · {formatYearLabel(profile.year_of_study)}

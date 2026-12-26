@@ -3,10 +3,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, User, Moon, Sun, PenSquare, Building2 } from 'lucide-react';
+import { Home, Users, User, Moon, Sun, PenSquare, Building2, Shield } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
+import type { CampusProfile } from '@/shared/db/types';
 import { AuthNav } from './AuthNav';
 import { TrendingSidebar } from './TrendingSidebar';
+import { VerificationGate } from './VerificationGate';
 
 const THEME_STORAGE_KEY = 'sime-theme';
 
@@ -23,7 +25,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [darkMode, setDarkMode] = useState(false);
   const [themeReady, setThemeReady] = useState(false);
-  const [myUsername, setMyUsername] = useState<string | null>(null);
+  const [myProfile, setMyProfile] = useState<CampusProfile | null>(null);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     try {
@@ -47,27 +50,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     const supabase = createBrowserSupabaseClient();
     let active = true;
 
-    async function syncUsername(uid: string | null) {
+    async function syncProfile(uid: string | null) {
       if (!uid) {
-        if (active) setMyUsername(null);
+        if (active) {
+          setMyProfile(null);
+          setAuthReady(true);
+        }
         return;
       }
       const { data } = await supabase
         .from('campus_profiles')
-        .select('username')
+        .select('*')
         .eq('id', uid)
         .maybeSingle();
       if (active) {
-        setMyUsername((data as { username?: string } | null)?.username ?? null);
+        setMyProfile((data as CampusProfile) ?? null);
+        setAuthReady(true);
       }
     }
 
     supabase.auth.getSession().then(({ data }) => {
-      void syncUsername(data.session?.user?.id ?? null);
+      void syncProfile(data.session?.user?.id ?? null);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      void syncUsername(session?.user?.id ?? null);
+      void syncProfile(session?.user?.id ?? null);
     });
 
     return () => {
@@ -76,11 +83,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const profileHref = myUsername ? `/u/${myUsername}` : '/auth';
+  const profileHref = myProfile?.username ? `/u/${myProfile.username}` : '/auth';
   const isFeed = pathname === '/' || pathname.startsWith('/feed');
   const isNetwork = pathname.startsWith('/network');
-  const isProfile = myUsername ? pathname === `/u/${myUsername}` : false;
+  const isProfile = myProfile?.username ? pathname === `/u/${myProfile.username}` : false;
   const isCollege = pathname.startsWith('/college');
+  const isAdminRoute = pathname.startsWith('/admin');
+
+  const isAdmin = myProfile?.role === 'super_admin';
+  const isPublicRoute = pathname.startsWith('/auth') || pathname.startsWith('/college');
+  const isSignedIn = Boolean(myProfile);
+  const isVerified = myProfile?.verification_status === 'verified';
+  const showGate = authReady && isSignedIn && !isVerified && !isPublicRoute;
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] dark:bg-[#0c0f14] text-slate-900 dark:text-slate-100">
@@ -134,6 +148,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               Profile
             </Link>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className={`py-1 border-b-2 whitespace-nowrap shrink-0 ${
+                  isAdminRoute
+                    ? 'border-blue-700 dark:border-blue-400 text-slate-900 dark:text-white'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Admin
+              </Link>
+            )}
           </nav>
 
           <AuthNav />
@@ -141,85 +167,106 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="max-w-[1280px] mx-auto px-4 md:px-6 pt-5 md:pt-7 pb-24 md:pb-12 flex items-start gap-7 lg:gap-9">
-        <aside className="hidden lg:flex flex-col w-[220px] shrink-0 sticky top-[88px] gap-6">
-          <div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 px-3 mb-2">
-              SAREC, Mirzapur
-            </p>
-            <nav className="flex flex-col gap-0.5">
-              <Link
-                href="/feed"
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
-                  isFeed
-                    ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
-                }`}
-              >
-                <Home className="w-[18px] h-[18px]" />
-                <span>Live Feed</span>
-              </Link>
-              <Link
-                href="/network"
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
-                  isNetwork
-                    ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
-                }`}
-              >
-                <Users className="w-[18px] h-[18px]" />
-                <span>Network</span>
-              </Link>
-              <Link
-                href="/college"
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
-                  isCollege
-                    ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
-                }`}
-              >
-                <Building2 className="w-[18px] h-[18px]" />
-                <span>College</span>
-              </Link>
-              <Link
-                href={profileHref}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
-                  isProfile
-                    ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
-                }`}
-              >
-                <User className="w-[18px] h-[18px]" />
-                <span>My Profile</span>
-              </Link>
-            </nav>
-          </div>
+        {!showGate && (
+          <aside className="hidden lg:flex flex-col w-[220px] shrink-0 sticky top-[88px] gap-6">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 px-3 mb-2">
+                SAREC, Mirzapur
+              </p>
+              <nav className="flex flex-col gap-0.5">
+                <Link
+                  href="/feed"
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                    isFeed
+                      ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <Home className="w-[18px] h-[18px]" />
+                  <span>Live Feed</span>
+                </Link>
+                <Link
+                  href="/network"
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                    isNetwork
+                      ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <Users className="w-[18px] h-[18px]" />
+                  <span>Network</span>
+                </Link>
+                <Link
+                  href="/college"
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                    isCollege
+                      ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <Building2 className="w-[18px] h-[18px]" />
+                  <span>College</span>
+                </Link>
+                <Link
+                  href={profileHref}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                    isProfile
+                      ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <User className="w-[18px] h-[18px]" />
+                  <span>My Profile</span>
+                </Link>
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                      isAdminRoute
+                        ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <Shield className="w-[18px] h-[18px]" />
+                    <span>Admin</span>
+                  </Link>
+                )}
+              </nav>
+            </div>
 
-          <Link
-            href="/feed#composer"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 text-white text-sm font-medium transition-colors"
-          >
-            <PenSquare className="w-4 h-4" />
-            <span>New Post</span>
-          </Link>
-
-          <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 px-3 space-y-3">
-            <button
-              type="button"
-              onClick={() => setDarkMode((prev) => !prev)}
-              className="flex items-center gap-2.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            <Link
+              href="/feed#composer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 text-white text-sm font-medium transition-colors"
             >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              <span>{darkMode ? 'Light mode' : 'Dark mode'}</span>
-            </button>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Samrat Ashok Rajkiya Engineering College
-            </p>
-          </div>
-        </aside>
+              <PenSquare className="w-4 h-4" />
+              <span>New Post</span>
+            </Link>
 
-        <main className="flex-1 min-w-0 max-w-[680px] mx-auto w-full">{children}</main>
+            <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 px-3 space-y-3">
+              <button
+                type="button"
+                onClick={() => setDarkMode((prev) => !prev)}
+                className="flex items-center gap-2.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                <span>{darkMode ? 'Light mode' : 'Dark mode'}</span>
+              </button>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Samrat Ashok Rajkiya Engineering College
+              </p>
+            </div>
+          </aside>
+        )}
 
-        {!pathname.startsWith('/auth') && (
+        <main className="flex-1 min-w-0 max-w-[680px] mx-auto w-full">
+          {showGate && myProfile ? (
+            <VerificationGate profile={myProfile} onSubmitted={setMyProfile} />
+          ) : (
+            children
+          )}
+        </main>
+
+        {!showGate && !pathname.startsWith('/auth') && (
           <aside className="hidden xl:block w-[296px] shrink-0 sticky top-[88px]">
             <TrendingSidebar />
           </aside>

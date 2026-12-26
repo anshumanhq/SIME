@@ -8,6 +8,7 @@ import { createBrowserSupabaseClient } from '@/shared/db/client';
 import type { PostType, PostWithAuthor } from '@/shared/db/types';
 import { formatCount, formatYearLabel, relativeTime } from '@/shared/lib/format';
 import { CommentDrawer } from './CommentDrawer';
+import { RoleBadge } from './RoleBadge';
 
 const TYPE_STYLES: Record<PostType, { label: string; className: string }> = {
   update: { label: 'Update', className: 'text-slate-600 dark:text-slate-400' },
@@ -127,7 +128,8 @@ export function PostCard({
               >
                 {post.author.full_name}
               </Link>
-              {post.author.is_verified && (
+              <RoleBadge role={post.author.role} />
+              {post.author.role === 'student' && post.author.is_verified && (
                 <BadgeCheck className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
               )}
             </div>

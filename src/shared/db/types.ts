@@ -4,6 +4,10 @@ export type YearOfStudy = 1 | 2 | 3 | 4;
 
 export type PostType = 'update' | 'project' | 'doubt' | 'notice' | 'resource';
 
+export type UserRole = 'super_admin' | 'faculty' | 'lead' | 'team' | 'student';
+
+export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
+
 export interface CampusProfile {
   id: string;
   username: string;
@@ -16,6 +20,11 @@ export interface CampusProfile {
   github_url: string | null;
   linkedin_url: string | null;
   is_verified: boolean;
+  role: UserRole;
+  verification_status: VerificationStatus;
+  roll_number: string | null;
+  verified_by: string | null;
+  verified_at: string | null;
   created_at: string;
 }
 
