@@ -8,10 +8,23 @@ export const metadata: Metadata = {
     'Mobile-first campus social network for students of Samrat Ashok Rajkiya Engineering College (SAREC), Mirzapur.',
 };
 
+const THEME_INIT_SCRIPT = `
+  (function () {
+    try {
+      var saved = window.localStorage.getItem('sime-theme');
+      var isDark = saved === 'dark';
+      var root = document.documentElement;
+      root.classList.toggle('dark', isDark);
+      root.dataset.theme = isDark ? 'dark' : 'light';
+    } catch (_) {}
+  })();
+`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

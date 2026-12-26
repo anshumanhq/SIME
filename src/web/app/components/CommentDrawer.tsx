@@ -39,7 +39,10 @@ export function CommentDrawer({ postId, currentUserId, onCommentAdded }: Comment
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!currentUserId) {
+    const supabase = createBrowserSupabaseClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const uid = sessionData.session?.user?.id ?? currentUserId;
+    if (!uid) {
       router.push('/auth');
       return;
     }
@@ -49,12 +52,11 @@ export function CommentDrawer({ postId, currentUserId, onCommentAdded }: Comment
     setSubmitting(true);
     setError(null);
     try {
-      const supabase = createBrowserSupabaseClient();
       const { data, error: insErr } = await supabase
         .from('post_comments')
         .insert({
           post_id: postId,
-          author_id: currentUserId,
+          author_id: uid,
           body: trimmed,
         })
         .select('*, author:campus_profiles(*)')

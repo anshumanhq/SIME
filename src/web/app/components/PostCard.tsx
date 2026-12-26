@@ -43,7 +43,10 @@ export function PostCard({
   const meta = TYPE_STYLES[post.post_type] ?? TYPE_STYLES.update;
 
   const handleToggleLike = async () => {
-    if (!currentUserId) {
+    const supabase = createBrowserSupabaseClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const uid = sessionData.session?.user?.id ?? currentUserId;
+    if (!uid) {
       router.push('/auth');
       return;
     }
@@ -54,18 +57,17 @@ export function PostCard({
     setError(null);
 
     try {
-      const supabase = createBrowserSupabaseClient();
       if (prevLiked) {
         const { error: delErr } = await supabase
           .from('post_likes')
           .delete()
           .eq('post_id', post.id)
-          .eq('user_id', currentUserId);
+          .eq('user_id', uid);
         if (delErr) throw delErr;
       } else {
         const { error: insErr } = await supabase
           .from('post_likes')
-          .insert({ post_id: post.id, user_id: currentUserId });
+          .insert({ post_id: post.id, user_id: uid });
         if (insErr) throw insErr;
       }
     } catch (err) {

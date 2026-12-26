@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ImagePlus, X, Send, Loader2 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
@@ -16,12 +16,19 @@ const LABELS: Record<PostType, string> = {
 
 interface PostComposerProps {
   currentUser: CampusProfile | null;
+  onUserResolved?: (profile: CampusProfile | null) => void;
   onPostCreated?: (post: PostWithAuthor) => void;
 }
 
-export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) {
+export function PostComposer({
+  currentUser,
+  onUserResolved,
+  onPostCreated,
+}: PostComposerProps) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [resolvedUser, setResolvedUser] = useState<CampusProfile | null>(currentUser);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [postType, setPostType] = useState<PostType>('update');
   const [content, setContent] = useState('');
   const [tagInput, setTagInput] = useState('');
@@ -29,6 +36,74 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
   const [previews, setPreviews] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setResolvedUser(currentUser);
+  }, [currentUser]);
+
+  useEffect(() => {
+    const supabase = createBrowserSupabaseClient();
+    let active = true;
+
+    async function resolveSessionUser(uid: string | null) {
+      if (!uid) {
+        if (active) {
+          setResolvedUser(null);
+          setCheckingAuth(false);
+          onUserResolved?.(null);
+        }
+        return;
+      }
+
+      const { data } = await supabase
+        .from('campus_profiles')
+        .select('*')
+        .eq('id', uid)
+        .maybeSingle();
+
+      if (!active) return;
+      const profile = (data as CampusProfile | null) ?? null;
+      setResolvedUser(profile);
+      setCheckingAuth(false);
+      onUserResolved?.(profile);
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      void resolveSessionUser(data.session?.user?.id ?? null);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      void resolveSessionUser(session?.user?.id ?? null);
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [onUserResolved]);
+
+  async function ensureAuthenticatedUser(): Promise<CampusProfile | null> {
+    const supabase = createBrowserSupabaseClient();
+    const { data } = await supabase.auth.getSession();
+    const sessionUser = data.session?.user;
+    if (!sessionUser) {
+      router.push('/auth');
+      return null;
+    }
+
+    if (resolvedUser?.id === sessionUser.id) return resolvedUser;
+
+    const { data: profileRow } = await supabase
+      .from('campus_profiles')
+      .select('*')
+      .eq('id', sessionUser.id)
+      .maybeSingle();
+
+    const profile = (profileRow as CampusProfile | null) ?? null;
+    setResolvedUser(profile);
+    onUserResolved?.(profile);
+    return profile;
+  }
 
   const handleFiles = (e: ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/'));
@@ -48,10 +123,9 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!currentUser) {
-      router.push('/auth');
-      return;
-    }
+    const activeUser = await ensureAuthenticatedUser();
+    if (!activeUser) return;
+
     const trimmed = content.trim();
     if (!trimmed || submitting) return;
 
@@ -64,7 +138,7 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
 
       for (const file of files) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const path = `${currentUser.id}/${Date.now()}-${safeName}`;
+        const path = `${activeUser.id}/${Date.now()}-${safeName}`;
         const { error: uploadErr } = await supabase.storage
           .from('post-media')
           .upload(path, file, { upsert: false });
@@ -86,7 +160,7 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
       const { data, error: insertErr } = await supabase
         .from('posts')
         .insert({
-          author_id: currentUser.id,
+          author_id: activeUser.id,
           post_type: postType,
           content: trimmed,
           media_urls: mediaUrls,
@@ -110,6 +184,8 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
     }
   };
 
+  const isSignedIn = Boolean(resolvedUser);
+
   return (
     <section
       id="composer"
@@ -120,7 +196,9 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
           value={content}
           onChange={(e) => setContent(e.target.value)}
           onFocus={() => {
-            if (!currentUser) router.push('/auth');
+            if (!checkingAuth && !isSignedIn) {
+              void ensureAuthenticatedUser();
+            }
           }}
           rows={3}
           placeholder="Share an update, project, doubt, notice, or study resource..."
@@ -173,7 +251,10 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
             <input ref={fileRef} type="file" accept="image/*" multiple onChange={handleFiles} className="hidden" />
             <button
               type="button"
-              onClick={() => (currentUser ? fileRef.current?.click() : router.push('/auth'))}
+              onClick={async () => {
+                const activeUser = await ensureAuthenticatedUser();
+                if (activeUser) fileRef.current?.click();
+              }}
               className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
             >
               <ImagePlus className="w-4 h-4" />
@@ -194,7 +275,7 @@ export function PostComposer({ currentUser, onPostCreated }: PostComposerProps) 
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-sm font-medium whitespace-nowrap"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            <span>{currentUser ? 'Post' : 'Sign in to post'}</span>
+            <span>{checkingAuth ? 'Checking...' : isSignedIn ? 'Post' : 'Sign in to post'}</span>
           </button>
         </div>
       </form>

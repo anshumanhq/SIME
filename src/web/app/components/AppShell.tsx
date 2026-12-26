@@ -8,22 +8,48 @@ import { createBrowserSupabaseClient } from '@/shared/db/client';
 import { AuthNav } from './AuthNav';
 import { TrendingSidebar } from './TrendingSidebar';
 
+const THEME_STORAGE_KEY = 'sime-theme';
+
+function applyTheme(isDark: boolean) {
+  const root = document.documentElement;
+  root.classList.toggle('dark', isDark);
+  root.dataset.theme = isDark ? 'dark' : 'light';
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+  } catch (_) {}
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [darkMode, setDarkMode] = useState(false);
+  const [themeReady, setThemeReady] = useState(false);
   const [myUsername, setMyUsername] = useState<string | null>(null);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (darkMode) root.classList.add('dark');
-    else root.classList.remove('dark');
-  }, [darkMode]);
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      const isDark = saved === 'dark';
+      setDarkMode(isDark);
+      applyTheme(isDark);
+    } catch (_) {
+      setDarkMode(document.documentElement.classList.contains('dark'));
+    } finally {
+      setThemeReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!themeReady) return;
+    applyTheme(darkMode);
+  }, [darkMode, themeReady]);
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
+    let active = true;
+
     async function syncUsername(uid: string | null) {
       if (!uid) {
-        setMyUsername(null);
+        if (active) setMyUsername(null);
         return;
       }
       const { data } = await supabase
@@ -31,15 +57,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         .select('username')
         .eq('id', uid)
         .maybeSingle();
-      setMyUsername((data as { username?: string } | null)?.username ?? null);
+      if (active) {
+        setMyUsername((data as { username?: string } | null)?.username ?? null);
+      }
     }
+
     supabase.auth.getSession().then(({ data }) => {
       void syncUsername(data.session?.user?.id ?? null);
     });
+
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       void syncUsername(session?.user?.id ?? null);
     });
-    return () => listener.subscription.unsubscribe();
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const profileHref = myUsername ? `/u/${myUsername}` : '/auth';

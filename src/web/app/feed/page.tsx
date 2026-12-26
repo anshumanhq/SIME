@@ -20,6 +20,7 @@ const FILTERS: Array<{ value: FilterValue; label: string }> = [
 
 export default function FeedPage() {
   const [currentUser, setCurrentUser] = useState<CampusProfile | null>(null);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [posts, setPosts] = useState<PostWithAuthor[]>([]);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<FilterValue>('all');
@@ -35,6 +36,27 @@ export default function FeedPage() {
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
+    let active = true;
+
+    async function syncUserState(uid: string | null) {
+      if (!active) return;
+      setAuthUserId(uid);
+
+      if (!uid) {
+        setCurrentUser(null);
+        setLikedIds(new Set());
+        return;
+      }
+
+      const [profileRes, likesRes] = await Promise.all([
+        supabase.from('campus_profiles').select('*').eq('id', uid).maybeSingle(),
+        supabase.from('post_likes').select('post_id').eq('user_id', uid),
+      ]);
+
+      if (!active) return;
+      setCurrentUser((profileRes.data as CampusProfile | null) ?? null);
+      setLikedIds(new Set((likesRes.data ?? []).map((r) => String(r.post_id))));
+    }
 
     async function load() {
       setLoading(true);
@@ -50,25 +72,25 @@ export default function FeedPage() {
         ]);
 
         if (postsRes.error) throw postsRes.error;
-        setPosts((postsRes.data ?? []) as PostWithAuthor[]);
+        if (!active) return;
 
-        const uid = sessionRes.data.session?.user?.id;
-        if (uid) {
-          const [profileRes, likesRes] = await Promise.all([
-            supabase.from('campus_profiles').select('*').eq('id', uid).maybeSingle(),
-            supabase.from('post_likes').select('post_id').eq('user_id', uid),
-          ]);
-          setCurrentUser((profileRes.data as CampusProfile | null) ?? null);
-          setLikedIds(new Set((likesRes.data ?? []).map((r) => String(r.post_id))));
-        }
+        setPosts((postsRes.data ?? []) as PostWithAuthor[]);
+        const uid = sessionRes.data.session?.user?.id ?? null;
+        await syncUserState(uid);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unable to load campus feed.');
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Unable to load campus feed.');
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     void load();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      void syncUserState(session?.user?.id ?? null);
+    });
 
     const channel = supabase
       .channel('public:posts')
@@ -83,7 +105,7 @@ export default function FeedPage() {
             .select('*, author:campus_profiles(*)')
             .eq('id', id)
             .maybeSingle();
-          if (data) {
+          if (data && active) {
             setPosts((prev) =>
               prev.some((p) => p.id === (data as PostWithAuthor).id)
                 ? prev
@@ -97,12 +119,14 @@ export default function FeedPage() {
         { event: 'DELETE', schema: 'public', table: 'posts' },
         (payload) => {
           const id = (payload.old as { id?: string }).id;
-          if (id) setPosts((prev) => prev.filter((p) => p.id !== id));
+          if (id && active) setPosts((prev) => prev.filter((p) => p.id !== id));
         }
       )
       .subscribe();
 
     return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
       void supabase.removeChannel(channel);
     };
   }, []);
@@ -128,6 +152,10 @@ export default function FeedPage() {
 
       <PostComposer
         currentUser={currentUser}
+        onUserResolved={(profile) => {
+          setCurrentUser(profile);
+          if (profile) setAuthUserId(profile.id);
+        }}
         onPostCreated={(newPost) =>
           setPosts((prev) => (prev.some((p) => p.id === newPost.id) ? prev : [newPost, ...prev]))
         }
@@ -192,7 +220,7 @@ export default function FeedPage() {
             <PostCard
               key={post.id}
               post={post}
-              currentUserId={currentUser?.id ?? null}
+              currentUserId={authUserId ?? currentUser?.id ?? null}
               initialLiked={likedIds.has(post.id)}
               onTagClick={(tag) => setActiveTag(activeTag === tag ? null : tag.toLowerCase())}
               onDeleted={(id) => setPosts((prev) => prev.filter((p) => p.id !== id))}
