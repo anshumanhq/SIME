@@ -14,6 +14,14 @@ const LABELS: Record<PostType, string> = {
   resource: 'Resource',
 };
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === 'object' && 'message' in err) {
+    return String((err as { message: unknown }).message);
+  }
+  return fallback;
+}
+
 interface PostComposerProps {
   currentUser: CampusProfile | null;
   onUserResolved?: (profile: CampusProfile | null) => void;
@@ -37,8 +45,15 @@ export function PostComposer({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const onUserResolvedRef = useRef(onUserResolved);
   useEffect(() => {
-    setResolvedUser(currentUser);
+    onUserResolvedRef.current = onUserResolved;
+  }, [onUserResolved]);
+
+  useEffect(() => {
+    if (currentUser) {
+      setResolvedUser(currentUser);
+    }
   }, [currentUser]);
 
   useEffect(() => {
@@ -50,7 +65,7 @@ export function PostComposer({
         if (active) {
           setResolvedUser(null);
           setCheckingAuth(false);
-          onUserResolved?.(null);
+          onUserResolvedRef.current?.(null);
         }
         return;
       }
@@ -65,14 +80,15 @@ export function PostComposer({
       const profile = (data as CampusProfile | null) ?? null;
       setResolvedUser(profile);
       setCheckingAuth(false);
-      onUserResolved?.(profile);
+      onUserResolvedRef.current?.(profile);
     }
 
     supabase.auth.getSession().then(({ data }) => {
       void resolveSessionUser(data.session?.user?.id ?? null);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
       void resolveSessionUser(session?.user?.id ?? null);
     });
 
@@ -80,7 +96,7 @@ export function PostComposer({
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [onUserResolved]);
+  }, []);
 
   async function ensureAuthenticatedUser(): Promise<CampusProfile | null> {
     const supabase = createBrowserSupabaseClient();
@@ -101,7 +117,7 @@ export function PostComposer({
 
     const profile = (profileRow as CampusProfile | null) ?? null;
     setResolvedUser(profile);
-    onUserResolved?.(profile);
+    onUserResolvedRef.current?.(profile);
     return profile;
   }
 
@@ -178,7 +194,7 @@ export function PostComposer({
       setPreviews([]);
       if (data && onPostCreated) onPostCreated(data as PostWithAuthor);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to publish post.');
+      setError(getErrorMessage(err, 'Unable to publish post.'));
     } finally {
       setSubmitting(false);
     }

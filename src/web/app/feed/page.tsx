@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { X, Compass } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
 import type { CampusProfile, PostType, PostWithAuthor } from '@/shared/db/types';
@@ -18,6 +18,14 @@ const FILTERS: Array<{ value: FilterValue; label: string }> = [
   { value: 'resource', label: 'Resource' },
 ];
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === 'object' && 'message' in err) {
+    return String((err as { message: unknown }).message);
+  }
+  return fallback;
+}
+
 export default function FeedPage() {
   const [currentUser, setCurrentUser] = useState<CampusProfile | null>(null);
   const [authUserId, setAuthUserId] = useState<string | null>(null);
@@ -27,6 +35,17 @@ export default function FeedPage() {
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const handleUserResolved = useCallback((profile: CampusProfile | null) => {
+    setCurrentUser(profile);
+    if (profile) {
+      setAuthUserId(profile.id);
+    }
+  }, []);
+
+  const handlePostCreated = useCallback((newPost: PostWithAuthor) => {
+    setPosts((prev) => (prev.some((p) => p.id === newPost.id) ? prev : [newPost, ...prev]));
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -79,7 +98,7 @@ export default function FeedPage() {
         await syncUserState(uid);
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to load campus feed.');
+          setError(getErrorMessage(err, 'Unable to load campus feed.'));
         }
       } finally {
         if (active) setLoading(false);
@@ -88,7 +107,8 @@ export default function FeedPage() {
 
     void load();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') return;
       void syncUserState(session?.user?.id ?? null);
     });
 
@@ -152,13 +172,8 @@ export default function FeedPage() {
 
       <PostComposer
         currentUser={currentUser}
-        onUserResolved={(profile) => {
-          setCurrentUser(profile);
-          if (profile) setAuthUserId(profile.id);
-        }}
-        onPostCreated={(newPost) =>
-          setPosts((prev) => (prev.some((p) => p.id === newPost.id) ? prev : [newPost, ...prev]))
-        }
+        onUserResolved={handleUserResolved}
+        onPostCreated={handlePostCreated}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
