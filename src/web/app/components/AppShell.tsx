@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, User, Moon, Sun, PenSquare } from 'lucide-react';
+import { Home, Users, User, Moon, Sun, PenSquare, Building2 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
 import { AuthNav } from './AuthNav';
 import { TrendingSidebar } from './TrendingSidebar';
@@ -80,6 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isFeed = pathname === '/' || pathname.startsWith('/feed');
   const isNetwork = pathname.startsWith('/network');
   const isProfile = myUsername ? pathname === `/u/${myUsername}` : false;
+  const isCollege = pathname.startsWith('/college');
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] dark:bg-[#0c0f14] text-slate-900 dark:text-slate-100">
@@ -112,6 +113,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               }`}
             >
               Network
+            </Link>
+            <Link
+              href="/college"
+              className={`py-1 border-b-2 whitespace-nowrap shrink-0 ${
+                isCollege
+                  ? 'border-blue-700 dark:border-blue-400 text-slate-900 dark:text-white'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              College
             </Link>
             <Link
               href={profileHref}
@@ -157,6 +168,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Users className="w-[18px] h-[18px]" />
                 <span>Network</span>
+              </Link>
+              <Link
+                href="/college"
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                  isCollege
+                    ? 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                }`}
+              >
+                <Building2 className="w-[18px] h-[18px]" />
+                <span>College</span>
               </Link>
               <Link
                 href={profileHref}
@@ -205,7 +227,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 pb-safe bg-white/95 dark:bg-[#11161f]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80">
-        <div className="grid grid-cols-4 h-full items-center">
+        <div className="grid grid-cols-5 h-full items-center">
           <Link
             href="/feed"
             className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[11px] font-medium ${
@@ -223,6 +245,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Users className="w-5 h-5" />
             <span>Network</span>
+          </Link>
+          <Link
+            href="/college"
+            className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[11px] font-medium ${
+              isCollege ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <Building2 className="w-5 h-5" />
+            <span>College</span>
           </Link>
           <Link
             href="/feed#composer"

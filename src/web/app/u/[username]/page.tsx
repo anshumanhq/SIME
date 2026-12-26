@@ -47,7 +47,7 @@ export default function StudentProfilePage() {
         const [postsRes, followersRes, followingRes] = await Promise.all([
           supabase
             .from('posts')
-            .select('*, author:campus_profiles(*)')
+            .select('*, author:campus_profiles!posts_author_id_fkey(*)')
             .eq('author_id', loadedProfile.id)
             .order('created_at', { ascending: false }),
           supabase
@@ -60,7 +60,13 @@ export default function StudentProfilePage() {
             .eq('follower_id', loadedProfile.id),
         ]);
 
-        if (!postsRes.error) setPosts((postsRes.data ?? []) as PostWithAuthor[]);
+        if (postsRes.error) {
+          // Surface the error instead of silently showing "0 posts"
+          console.error('[profile] posts query failed:', postsRes.error);
+          setError(postsRes.error.message);
+        } else {
+          setPosts((postsRes.data ?? []) as PostWithAuthor[]);
+        }
         setFollowersCount(followersRes.count ?? 0);
         setFollowingCount(followingRes.count ?? 0);
 
