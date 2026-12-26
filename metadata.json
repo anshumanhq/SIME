@@ -1,0 +1,6 @@
+{
+  "name": "SIME — SAREC Campus Social",
+  "description": "A modern, mobile-first campus social network for students of Samrat Ashok Rajkiya Engineering College (SAREC), Mirzapur.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
