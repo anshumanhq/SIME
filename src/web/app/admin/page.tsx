@@ -8,6 +8,18 @@ import { RoleBadge } from '../components/RoleBadge';
 
 const ROLES: UserRole[] = ['super_admin', 'faculty', 'lead', 'team', 'student'];
 
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null) {
+    const e = err as { message?: string; details?: string; hint?: string; code?: string };
+    const parts = [e.message, e.details, e.hint].filter(Boolean);
+    if (parts.length) return parts.join(' — ');
+    if (e.code) return `${fallback} (code: ${e.code})`;
+  }
+  if (typeof err === 'string' && err.trim()) return err;
+  return fallback;
+}
+
 export default function AdminDashboardPage() {
   const [me, setMe] = useState<CampusProfile | null>(null);
   const [profiles, setProfiles] = useState<CampusProfile[]>([]);
@@ -33,11 +45,13 @@ export default function AdminDashboardPage() {
           return;
         }
 
-        const { data: myProfile } = await supabase
+        const { data: myProfile, error: myProfileErr } = await supabase
           .from('campus_profiles')
           .select('*')
           .eq('id', uid)
           .maybeSingle();
+
+        if (myProfileErr) throw myProfileErr;
 
         const current = (myProfile as CampusProfile | null) ?? null;
         if (!active) return;
@@ -60,7 +74,7 @@ export default function AdminDashboardPage() {
         setPostsCount(postsRes.count ?? 0);
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Failed to load admin dashboard.');
+          setError(extractErrorMessage(err, 'Failed to load admin dashboard.'));
         }
       } finally {
         if (active) setLoading(false);
@@ -92,6 +106,8 @@ export default function AdminDashboardPage() {
         payload.verified_at = new Date().toISOString();
       } else if (nextStatus) {
         payload.is_verified = false;
+        payload.verified_by = null;
+        payload.verified_at = null;
       }
 
       const { data, error: err } = await supabase
@@ -102,9 +118,10 @@ export default function AdminDashboardPage() {
         .single();
 
       if (err) throw err;
+
       setProfiles((prev) => prev.map((p) => (p.id === targetId ? (data as CampusProfile) : p)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update user.');
+      setError(extractErrorMessage(err, 'Could not update user.'));
     } finally {
       setBusyId(null);
     }
@@ -190,7 +207,7 @@ export default function AdminDashboardPage() {
       </section>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-700 dark:text-rose-300">
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-700 dark:text-rose-300 break-words">
           {error}
         </div>
       )}
@@ -218,63 +235,70 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {filtered.map((user) => (
-            <div key={user.id} className="py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="text-sm font-semibold truncate">{user.full_name}</p>
-                  <RoleBadge role={user.role} />
+          {filtered.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">No users match this filter.</p>
+          ) : (
+            filtered.map((user) => {
+              const isBusy = busyId === user.id;
+              return (
+                <div key={user.id} className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-semibold truncate">{user.full_name}</p>
+                      <RoleBadge role={user.role} />
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      @{user.username} · {user.branch} · Roll: {user.roll_number || '—'} ·{' '}
+                      <span className="font-medium">{user.verification_status}</span>
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={user.role}
+                      disabled={isBusy}
+                      onChange={(e) => void updateUser(user.id, { role: e.target.value as UserRole })}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs disabled:opacity-60"
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void updateUser(user.id, { verification_status: 'verified' })}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Approve</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void updateUser(user.id, { verification_status: 'rejected' })}
+                      className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Reject</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void updateUser(user.id, { verification_status: 'suspended' })}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1"
+                    >
+                      <Ban className="w-3.5 h-3.5" />
+                      <span>Suspend</span>
+                    </button>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-500">
-                  @{user.username} · {user.branch} · Roll: {user.roll_number || '—'} ·{' '}
-                  <span className="font-medium">{user.verification_status}</span>
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={user.role}
-                  disabled={busyId === user.id}
-                  onChange={(e) => void updateUser(user.id, { role: e.target.value as UserRole })}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
-                >
-                  {ROLES.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  disabled={busyId === user.id}
-                  onClick={() => void updateUser(user.id, { verification_status: 'verified' })}
-                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Approve</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busyId === user.id}
-                  onClick={() => void updateUser(user.id, { verification_status: 'rejected' })}
-                  className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium inline-flex items-center gap-1"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  <span>Reject</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busyId === user.id}
-                  onClick={() => void updateUser(user.id, { verification_status: 'suspended' })}
-                  className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium inline-flex items-center gap-1"
-                >
-                  <Ban className="w-3.5 h-3.5" />
-                  <span>Suspend</span>
-                </button>
-              </div>
-            </div>
-          ))}
+              );
+            })
+          )}
         </div>
       </section>
     </div>
