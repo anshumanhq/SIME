@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceSupabaseClient } from '@/shared/db/client';
-import { sendBccEmailBatch } from '@/shared/lib/mailer';
+import { sendPersonalizedEmails, type EmailRecipient } from '@/shared/lib/mailer';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -13,6 +13,11 @@ function escapeHtml(str: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function firstName(name?: string | null): string {
+  if (!name) return '';
+  return name.trim().split(/\s+/)[0] ?? '';
 }
 
 export async function POST(req: Request) {
@@ -40,7 +45,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing required fields.' }, { status: 400 });
     }
 
-    // Auth: either matching WEBHOOK_SECRET header OR valid senderId in DB
+    // Auth: matching WEBHOOK_SECRET header OR valid senderId in DB
     const webhookSecret = req.headers.get('x-webhook-secret');
     const isWebhook = Boolean(
       process.env.WEBHOOK_SECRET && webhookSecret === process.env.WEBHOOK_SECRET
@@ -73,18 +78,22 @@ export async function POST(req: Request) {
     }
 
     // ============================================================
-    // Resolve recipient user IDs
+    // Resolve recipient IDs + names
     // ============================================================
     let targetIds: string[] = [];
+    const nameMap = new Map<string, string | null>();
 
     if (kind === 'community_post' || kind === 'admin_broadcast') {
       const { data: users } = await supabase
         .from('campus_profiles')
-        .select('id')
+        .select('id, full_name')
         .eq('verification_status', 'verified')
         .eq('email_notifications_enabled', true);
 
-      targetIds = (users ?? []).map((u) => u.id).filter((id) => id !== authorId);
+      for (const u of users ?? []) {
+        nameMap.set(u.id, (u.full_name as string | null) ?? null);
+        if (u.id !== authorId) targetIds.push(u.id);
+      }
     } else if (kind === 'follower_post' && authorId) {
       const { data: followers } = await supabase
         .from('follows')
@@ -95,12 +104,15 @@ export async function POST(req: Request) {
       if (followerIds.length > 0) {
         const { data: verifiedFollowers } = await supabase
           .from('campus_profiles')
-          .select('id')
+          .select('id, full_name')
           .in('id', followerIds)
           .eq('verification_status', 'verified')
           .eq('email_notifications_enabled', true);
 
-        targetIds = (verifiedFollowers ?? []).map((u) => u.id);
+        for (const u of verifiedFollowers ?? []) {
+          nameMap.set(u.id, (u.full_name as string | null) ?? null);
+          targetIds.push(u.id);
+        }
       }
     }
 
@@ -109,7 +121,7 @@ export async function POST(req: Request) {
     }
 
     // ============================================================
-    // Fetch emails via RPC — bypasses GoTrue listUsers NULL-column bug
+    // Fetch emails via RPC (bypasses GoTrue listUsers bug)
     // ============================================================
     const { data: recipientRows, error: rpcErr } = await supabase.rpc(
       'get_verified_recipient_emails',
@@ -117,11 +129,17 @@ export async function POST(req: Request) {
     );
     if (rpcErr) throw rpcErr;
 
-    const emails = ((recipientRows ?? []) as Array<{ id: string; email: string }>)
-      .map((r) => r.email)
-      .filter(Boolean);
+    const recipients: EmailRecipient[] = ((recipientRows ?? []) as Array<{
+      id: string;
+      email: string;
+    }>)
+      .map((r) => ({
+        email: r.email,
+        name: nameMap.get(r.id) ?? null,
+      }))
+      .filter((r) => Boolean(r.email));
 
-    if (emails.length === 0) {
+    if (recipients.length === 0) {
       return NextResponse.json({
         ok: true,
         sent: 0,
@@ -130,7 +148,7 @@ export async function POST(req: Request) {
     }
 
     // ============================================================
-    // Official SAREC Mirzapur email template
+    // Per-kind metadata
     // ============================================================
     const kindMeta: Record<
       'community_post' | 'follower_post' | 'admin_broadcast',
@@ -164,7 +182,14 @@ export async function POST(req: Request) {
       year: 'numeric',
     });
 
-    const html = `<!DOCTYPE html>
+    // ============================================================
+    // Builders — call per recipient for personalization
+    // ============================================================
+    const buildHtml = (recipient: EmailRecipient): string => {
+      const fname = firstName(recipient.name);
+      const greeting = fname ? `Hello ${escapeHtml(fname)},` : 'Hello,';
+
+      return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -206,9 +231,10 @@ export async function POST(req: Request) {
             </td>
           </tr>
 
-          <!-- Message Body -->
+          <!-- Greeting + Message Body -->
           <tr>
             <td style="padding:0 28px 24px 28px;">
+              <p style="margin:0 0 12px 0;font-size:14px;color:#0f172a;font-weight:600;">${greeting}</p>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border-left:4px solid ${meta.accent};border-radius:6px;">
                 <tr>
                   <td style="padding:16px 18px;font-size:14px;line-height:1.65;color:#1e293b;white-space:pre-wrap;">${escapeHtml(preview)}</td>
@@ -245,26 +271,36 @@ export async function POST(req: Request) {
   </table>
 </body>
 </html>`;
+    };
 
-    const text = [
-      `SIME — Samrat Ashok Rajkiya Engineering College, Mirzapur`,
-      `[${meta.badge}]`,
-      ``,
-      cleanSubject,
-      `${'-'.repeat(Math.min(cleanSubject.length, 48))}`,
-      preview,
-      ``,
-      `View full post: ${fullUrl}`,
-      ``,
-      `Date: ${dateLabel}`,
-      `You are receiving this because you are a verified member of SIME Campus Network.`,
-    ].join('\n');
+    const buildText = (recipient: EmailRecipient): string => {
+      const fname = firstName(recipient.name);
+      const greeting = fname ? `Hello ${fname},` : 'Hello,';
+      return [
+        `SIME — Samrat Ashok Rajkiya Engineering College, Mirzapur`,
+        `[${meta.badge}]`,
+        ``,
+        greeting,
+        ``,
+        cleanSubject,
+        `${'-'.repeat(Math.min(cleanSubject.length, 48))}`,
+        preview,
+        ``,
+        `View full post: ${fullUrl}`,
+        ``,
+        `Date: ${dateLabel}`,
+        `You are receiving this because you are a verified member of SIME Campus Network.`,
+      ].join('\n');
+    };
 
-    const { sent } = await sendBccEmailBatch({
-      recipients: emails,
+    // ============================================================
+    // Send — individual, personalized, throttled
+    // ============================================================
+    const { sent, failed, errors } = await sendPersonalizedEmails({
+      recipients,
       subject: cleanSubject,
-      text,
-      html,
+      buildHtml,
+      buildText,
     });
 
     await supabase.from('notification_logs').insert({
@@ -275,10 +311,11 @@ export async function POST(req: Request) {
       recipients_count: sent,
       sent_by: senderId ?? authorId ?? null,
       ref_id: refId ?? null,
-      status: 'sent',
+      status: failed > 0 ? 'partial' : 'sent',
+      error_message: errors.length > 0 ? errors.slice(0, 5).join('; ') : null,
     });
 
-    return NextResponse.json({ ok: true, sent });
+    return NextResponse.json({ ok: true, sent, failed });
   } catch (err) {
     console.error('Notification send error:', err);
     return NextResponse.json(
