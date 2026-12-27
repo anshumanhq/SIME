@@ -196,6 +196,26 @@ export default function CommunityPage() {
 
       if (postErr) throw postErr;
 
+      // ============================================================
+      // Fire-and-forget email broadcast to all verified users.
+      // Post is already persisted — email failure must NOT roll it back.
+      // ============================================================
+      void fetch('/api/notifications/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'community_post',
+          subject: `[SIME Community] ${title.trim()}`,
+          message: `${me.full_name} posted in Community:\n\n${body.trim()}`,
+          linkPath: `/community#${insertedPost.id}`,
+          authorId: me.id,
+          refId: insertedPost.id,
+          senderId: me.id,
+        }),
+      }).catch((err) => {
+        console.warn('[community] notification trigger failed:', err);
+      });
+
       const cleanOptions = pollOptions
         .map((o) => o.trim())
         .filter(Boolean)

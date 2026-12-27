@@ -187,6 +187,29 @@ export function PostComposer({
 
       if (insertErr) throw insertErr;
 
+      // ============================================================
+      // Fire-and-forget email to followers of activeUser.
+      // Post is already persisted — email failure must NOT roll it back.
+      // ============================================================
+      const newPostId = (data as { id?: string } | null)?.id;
+      if (newPostId) {
+        void fetch('/api/notifications/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'follower_post',
+            subject: `[SIME] ${activeUser.full_name} shared a new ${postType}`,
+            message: trimmed,
+            linkPath: '/feed',
+            authorId: activeUser.id,
+            refId: newPostId,
+            senderId: activeUser.id,
+          }),
+        }).catch((err) => {
+          console.warn('[composer] notification trigger failed:', err);
+        });
+      }
+
       previews.forEach((u) => URL.revokeObjectURL(u));
       setContent('');
       setTagInput('');
