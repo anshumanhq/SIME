@@ -4,7 +4,8 @@ const host = process.env.SMTP_HOST || 'smtp.gmail.com';
 const port = Number(process.env.SMTP_PORT || 465);
 const user = process.env.SMTP_USER;
 const pass = process.env.SMTP_PASS;
-const from = process.env.SMTP_FROM || user;
+const from = process.env.SMTP_FROM || `SIME SAREC <${user}>`;
+const baseUrl = process.env.APP_BASE_URL || 'https://sime-zeta.vercel.app';
 
 export async function sendBccEmailBatch({
   recipients,
@@ -31,19 +32,26 @@ export async function sendBccEmailBatch({
     auth: { user, pass },
   });
 
-  // Send in safe batches of 40 BCC recipients
-  const BATCH_SIZE = 40;
+  // Chhote batches + proper headers spam score kam karte hain
+  const BATCH_SIZE = 25;
   let sent = 0;
 
   for (let i = 0; i < uniqueEmails.length; i += BATCH_SIZE) {
     const chunk = uniqueEmails.slice(i, i + BATCH_SIZE);
     await transporter.sendMail({
       from,
-      to: user, // primary To is sender so students' emails stay private in BCC
+      to: user,
       bcc: chunk,
+      replyTo: user,
       subject,
       text,
       html,
+      headers: {
+        'X-Mailer': 'SIME Campus Mailer',
+        'X-Priority': '3',
+        'Auto-Submitted': 'auto-generated',
+        'List-Unsubscribe': `<mailto:${user}?subject=Unsubscribe%20SIME%20Notifications>, <${baseUrl}/feed>`,
+      },
     });
     sent += chunk.length;
   }
