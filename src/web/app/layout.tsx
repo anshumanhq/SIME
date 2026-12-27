@@ -6,6 +6,27 @@ export const metadata: Metadata = {
   title: 'SIME — SAREC Campus Social',
   description:
     'Mobile-first campus social network for students of Samrat Ashok Rajkiya Engineering College (SAREC), Mirzapur.',
+  openGraph: {
+    title: 'SIME — SAREC Campus Social',
+    description: 'Updates, projects, notices, and questions across SAREC Mirzapur.',
+    siteName: 'SIME',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'SIME — SAREC Campus Social',
+      },
+    ],
+    locale: 'en_IN',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SIME — SAREC Campus Social',
+    description: 'Updates, projects, notices, and questions across SAREC Mirzapur.',
+    images: ['/og-image.png'],
+  },
 };
 
 const THEME_INIT_SCRIPT = `

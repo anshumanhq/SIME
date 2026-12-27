@@ -161,7 +161,15 @@ export default function FeedPage() {
 
   return (
     <div className="space-y-6">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-violet-600 to-purple-600 dark:from-blue-700 dark:via-violet-700 dark:to-purple-700 p-6 sm:p-8 text-white shadow-xl shadow-blue-500/20">
+      <header
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-blue-500/20 bg-gradient-to-br from-blue-600 via-violet-600 to-purple-600 dark:from-blue-700 dark:via-violet-700 dark:to-purple-700 bg-cover bg-center"
+        style={{ backgroundImage: "url('/campus-hero.jpg')" }}
+      >
+        {/* Color overlay — keeps white text readable */}
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-700/85 via-violet-700/75 to-purple-800/85 dark:from-slate-950/90 dark:via-blue-950/80 dark:to-violet-950/85" />
+        {/* Left-side darkening — guarantees title contrast */}
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/60 via-transparent to-transparent" />
+        {/* Soft glow accents */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/30 blur-3xl" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-pink-300/30 blur-3xl" />
