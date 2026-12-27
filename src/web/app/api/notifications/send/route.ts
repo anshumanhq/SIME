@@ -3,7 +3,6 @@ import { createServiceSupabaseClient } from '@/shared/db/client';
 import { sendBccEmailBatch } from '@/shared/lib/mailer';
 
 // nodemailer only works on Node.js runtime (not Edge).
-// Vercel Hobby: max 10s. Pro: up to 60s. Large broadcasts need chunking on Hobby.
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -66,7 +65,9 @@ export async function POST(req: Request) {
       }
     }
 
+    // ============================================================
     // Resolve recipient user IDs
+    // ============================================================
     let targetIds: string[] = [];
 
     if (kind === 'community_post' || kind === 'admin_broadcast') {
@@ -100,16 +101,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, sent: 0, note: 'No eligible recipients.' });
     }
 
-    // Fetch email addresses from auth.users via admin API
-    const { data: authList, error: listErr } = await supabase.auth.admin.listUsers({
-      perPage: 1000,
-    });
-    if (listErr) throw listErr;
+    // ============================================================
+    // Fetch emails via RPC — bypasses GoTrue listUsers NULL-column bug
+    // ============================================================
+    const { data: recipientRows, error: rpcErr } = await supabase.rpc(
+      'get_verified_recipient_emails',
+      { target_ids: targetIds }
+    );
+    if (rpcErr) throw rpcErr;
 
-    const targetSet = new Set(targetIds);
-    const emails = (authList.users ?? [])
-      .filter((u) => targetSet.has(u.id) && Boolean(u.email))
-      .map((u) => u.email as string);
+    const emails = ((recipientRows ?? []) as Array<{ id: string; email: string }>)
+      .map((r) => r.email)
+      .filter(Boolean);
+
+    if (emails.length === 0) {
+      return NextResponse.json({
+        ok: true,
+        sent: 0,
+        note: 'Recipients found but no emails resolved.',
+      });
+    }
 
     const preview = message.trim().slice(0, 260) + (message.trim().length > 260 ? '...' : '');
     const fullUrl = linkPath ? `${BASE_URL}${linkPath}` : `${BASE_URL}/feed`;
