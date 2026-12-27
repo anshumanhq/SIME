@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body>
+      <body className="antialiased">
         <AppShell>{children}</AppShell>
       </body>
     </html>

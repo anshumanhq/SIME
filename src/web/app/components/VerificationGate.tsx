@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ShieldAlert, Clock, CheckCircle2, LogOut, Loader2 } from 'lucide-react';
+import { ShieldAlert, Clock, CheckCircle2, LogOut, Loader2, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
 import type { CampusProfile } from '@/shared/db/types';
@@ -65,42 +65,48 @@ export function VerificationGate({ profile, onSubmitted }: VerificationGateProps
           icon: ShieldAlert,
           title: 'Account Suspended',
           desc: 'Your account has been suspended by campus administration.',
-          badgeClass: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+          gradient: 'from-rose-500 to-red-500',
         }
       : profile.verification_status === 'rejected'
         ? {
             icon: ShieldAlert,
             title: 'Verification Rejected',
             desc: 'Please verify your roll number, branch, and year below and resubmit.',
-            badgeClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+            gradient: 'from-amber-500 to-orange-500',
           }
         : {
             icon: Clock,
             title: 'Verification Pending',
             desc: 'Only verified SAREC Mirzapur students and faculty can access the campus feed.',
-            badgeClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
+            gradient: 'from-blue-500 to-violet-500',
           };
 
   const StatusIcon = statusConfig.icon;
 
   return (
-    <div className="max-w-lg mx-auto py-6">
-      <section className="bg-white dark:bg-[#141922] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-7 space-y-5">
+    <div className="max-w-lg mx-auto py-6 animate-slide-up">
+      <section className="relative overflow-hidden bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl rounded-3xl border border-slate-200/70 dark:border-slate-800/70 p-6 sm:p-8 space-y-6 shadow-xl shadow-blue-500/5">
+        <div className={`absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r ${statusConfig.gradient}`} />
+
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-xl ${statusConfig.badgeClass}`}>
+            <div
+              className={`p-3 rounded-2xl bg-gradient-to-br ${statusConfig.gradient} text-white shadow-lg`}
+            >
               <StatusIcon className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-display text-xl font-bold">{statusConfig.title}</h1>
-              <p className="text-xs text-slate-500">@{profile.username}</p>
+              <h1 className="font-display text-xl font-extrabold tracking-tight">
+                {statusConfig.title}
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5">@{profile.username}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign out</span>
@@ -113,7 +119,7 @@ export function VerificationGate({ profile, onSubmitted }: VerificationGateProps
 
         {profile.verification_status !== 'suspended' && (
           <form onSubmit={handleRequestSubmit} className="space-y-4">
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Roll Number / Faculty ID
               <input
                 type="text"
@@ -121,17 +127,17 @@ export function VerificationGate({ profile, onSubmitted }: VerificationGateProps
                 value={rollNumber}
                 onChange={(e) => setRollNumber(e.target.value)}
                 placeholder="e.g. 2601230100001"
-                className="mt-1.5 w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                className="input-field mt-1.5"
               />
             </label>
 
             <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Branch
                 <select
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
-                  className="mt-1.5 w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                  className="input-field mt-1.5"
                 >
                   {['CSE', 'ECE', 'ME', 'CE', 'EE'].map((b) => (
                     <option key={b} value={b}>{b}</option>
@@ -139,12 +145,12 @@ export function VerificationGate({ profile, onSubmitted }: VerificationGateProps
                 </select>
               </label>
 
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Year
                 <select
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
-                  className="mt-1.5 w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                  className="input-field mt-1.5"
                 >
                   <option value="1">Year 1</option>
                   <option value="2">Year 2</option>
@@ -155,13 +161,13 @@ export function VerificationGate({ profile, onSubmitted }: VerificationGateProps
             </div>
 
             {error && (
-              <p className="text-xs text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 rounded-lg">
+              <p className="text-xs text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 rounded-xl">
                 {error}
               </p>
             )}
 
             {message && (
-              <p className="text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-lg flex items-center gap-1.5">
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2.5 rounded-xl flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{message}</span>
               </p>
@@ -170,9 +176,10 @@ export function VerificationGate({ profile, onSubmitted }: VerificationGateProps
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-medium inline-flex items-center justify-center gap-2"
+              className="btn-primary w-full py-3 disabled:opacity-60"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              <ShieldCheck className="w-4 h-4" />
               <span>Submit Verification Request</span>
             </button>
           </form>

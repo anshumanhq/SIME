@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Users, FileText, TrendingUp, ArrowRight } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
 import type { CampusProfile } from '@/shared/db/types';
 import { formatCount, formatYearLabel } from '@/shared/lib/format';
@@ -35,33 +35,64 @@ export function TrendingSidebar() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <section className="bg-white dark:bg-[#141922] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 p-5">
-        <h2 className="font-display text-sm font-bold mb-4">Campus Snapshot</h2>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="font-mono text-lg font-semibold tabular-nums">{formatCount(studentCount)}</p>
-            <p className="text-xs text-slate-500">Students</p>
-          </div>
-          <div>
-            <p className="font-mono text-lg font-semibold tabular-nums">{formatCount(postCount)}</p>
-            <p className="text-xs text-slate-500">Posts</p>
+    <div className="space-y-5">
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-violet-600 to-purple-600 dark:from-blue-700 dark:via-violet-700 dark:to-purple-700 rounded-2xl p-5 text-white shadow-lg shadow-blue-500/20">
+        <div className="absolute inset-0 opacity-20">
+          <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-white/40 blur-2xl" />
+          <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-pink-300/40 blur-2xl" />
+        </div>
+        <div className="relative">
+          <h2 className="font-display text-sm font-bold mb-4 flex items-center gap-1.5">
+            <TrendingUp className="w-4 h-4" />
+            Campus Snapshot
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Users className="w-3.5 h-3.5 opacity-80" />
+                <p className="text-[10px] font-medium opacity-80 uppercase tracking-wider">Students</p>
+              </div>
+              <p className="font-display text-2xl font-bold tabular-nums">
+                {formatCount(studentCount)}
+              </p>
+            </div>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3">
+              <div className="flex items-center gap-1.5 mb-1">
+                <FileText className="w-3.5 h-3.5 opacity-80" />
+                <p className="text-[10px] font-medium opacity-80 uppercase tracking-wider">Posts</p>
+              </div>
+              <p className="font-display text-2xl font-bold tabular-nums">
+                {formatCount(postCount)}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
       {tags.length > 0 && (
-        <section className="bg-white dark:bg-[#141922] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 p-5">
-          <h2 className="font-display text-sm font-bold mb-3">Trending Tags</h2>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-            {tags.map(([tag, count]) => (
+        <section className="bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl border border-slate-200/70 dark:border-slate-800/70 p-5 shadow-sm">
+          <h2 className="font-display text-sm font-bold mb-3 flex items-center gap-1.5">
+            <TrendingUp className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            Trending Tags
+          </h2>
+          <div className="space-y-1">
+            {tags.map(([tag, count], idx) => (
               <Link
                 key={tag}
                 href={`/feed?tag=${encodeURIComponent(tag)}`}
-                className="py-2.5 flex items-center justify-between text-sm hover:text-blue-700 dark:hover:text-blue-400"
+                className="group flex items-center justify-between py-2.5 px-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
               >
-                <span className="truncate">#{tag}</span>
-                <span className="font-mono text-xs text-slate-500 tabular-nums">{count}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-[10px] font-bold text-slate-400 w-4 shrink-0 tabular-nums">
+                    {idx + 1}
+                  </span>
+                  <span className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    #{tag}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0 ml-2">
+                  {count}
+                </span>
               </Link>
             ))}
           </div>
@@ -69,38 +100,42 @@ export function TrendingSidebar() {
       )}
 
       {suggested.length > 0 && (
-        <section className="bg-white dark:bg-[#141922] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 p-5">
+        <section className="bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl border border-slate-200/70 dark:border-slate-800/70 p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-sm font-bold">People on Campus</h2>
-            <Link href="/network" className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline">
-              View all
+            <Link
+              href="/network"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              <span>View all</span>
+              <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-1">
             {suggested.map((person) => (
               <Link
                 key={person.id}
                 href={`/u/${person.username}`}
-                className="flex items-center gap-2.5 group"
+                className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
               >
                 {person.avatar_url ? (
                   <img
                     src={person.avatar_url}
                     alt={person.full_name}
-                    className="h-9 w-9 rounded-full object-cover shrink-0"
+                    className="h-10 w-10 rounded-full object-cover shrink-0 ring-2 ring-white dark:ring-slate-900"
                   />
                 ) : (
-                  <span className="h-9 w-9 rounded-full bg-blue-100 text-blue-800 text-xs font-bold flex items-center justify-center shrink-0">
+                  <span className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-violet-500 text-white text-xs font-bold flex items-center justify-center shrink-0 ring-2 ring-white dark:ring-slate-900">
                     {person.full_name.slice(0, 1).toUpperCase()}
                   </span>
                 )}
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
-                    <span className="text-sm font-semibold group-hover:underline truncate">
+                    <span className="text-sm font-semibold truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                       {person.full_name}
                     </span>
                     {person.is_verified && (
-                      <BadgeCheck className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+                      <BadgeCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                     )}
                   </div>
                   <p className="text-xs text-slate-500 truncate">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { X, Compass } from 'lucide-react';
+import { X, Compass, Sparkles } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/shared/db/client';
 import type { CampusProfile, PostType, PostWithAuthor } from '@/shared/db/types';
 import { PostComposer } from '../components/PostComposer';
@@ -9,13 +9,13 @@ import { PostCard } from '../components/PostCard';
 
 type FilterValue = 'all' | PostType;
 
-const FILTERS: Array<{ value: FilterValue; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'update', label: 'Update' },
-  { value: 'project', label: 'Project' },
-  { value: 'doubt', label: 'Doubt' },
-  { value: 'notice', label: 'Notice' },
-  { value: 'resource', label: 'Resource' },
+const FILTERS: Array<{ value: FilterValue; label: string; icon: string }> = [
+  { value: 'all', label: 'All', icon: '✨' },
+  { value: 'update', label: 'Update', icon: '📢' },
+  { value: 'project', label: 'Project', icon: '🚀' },
+  { value: 'doubt', label: 'Doubt', icon: '❓' },
+  { value: 'notice', label: 'Notice', icon: '📌' },
+  { value: 'resource', label: 'Resource', icon: '📚' },
 ];
 
 function getErrorMessage(err: unknown, fallback: string): string {
@@ -160,14 +160,24 @@ export default function FeedPage() {
   }, [posts, filter, activeTag]);
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight">
-          Campus Feed
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Updates, prototypes, notices, and questions across SAREC Mirzapur.
-        </p>
+    <div className="space-y-6">
+      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-violet-600 to-purple-600 dark:from-blue-700 dark:via-violet-700 dark:to-purple-700 p-6 sm:p-8 text-white shadow-xl shadow-blue-500/20">
+        <div className="absolute inset-0 opacity-20">
+          <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/30 blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-pink-300/30 blur-3xl" />
+        </div>
+        <div className="relative">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold mb-3">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>SAREC Mirzapur</span>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Campus Feed
+          </h1>
+          <p className="text-sm sm:text-base text-white/80 mt-1.5 max-w-md">
+            Updates, prototypes, notices, and questions across SAREC Mirzapur.
+          </p>
+        </div>
       </header>
 
       <PostComposer
@@ -177,19 +187,20 @@ export default function FeedPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-800/70 rounded-xl overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 p-1.5 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl border border-slate-200/70 dark:border-slate-800/70 overflow-x-auto no-scrollbar shadow-sm">
           {FILTERS.map((item) => (
             <button
               key={item.value}
               type="button"
               onClick={() => setFilter(item.value)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 filter === item.value
-                  ? 'bg-white dark:bg-[#141922] text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-md shadow-blue-500/25'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              {item.label}
+              <span>{item.icon}</span>
+              <span>{item.label}</span>
             </button>
           ))}
         </div>
@@ -198,7 +209,7 @@ export default function FeedPage() {
           <button
             type="button"
             onClick={() => setActiveTag(null)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 text-xs font-medium"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-50 to-violet-50 dark:from-blue-950/60 dark:to-violet-950/60 text-blue-700 dark:text-blue-300 text-xs font-semibold border border-blue-200/70 dark:border-blue-800/50 hover:shadow-md transition-shadow"
           >
             <span>#{activeTag}</span>
             <X className="w-3.5 h-3.5" />
@@ -207,7 +218,7 @@ export default function FeedPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-200">
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-200 border border-rose-200/70 dark:border-rose-900/50">
           {error}
         </div>
       )}
@@ -217,17 +228,25 @@ export default function FeedPage() {
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="bg-white dark:bg-[#141922] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 p-5 h-48 animate-pulse"
+              className="bg-white dark:bg-slate-900/70 rounded-2xl border border-slate-200/70 dark:border-slate-800/70 p-5 h-48 animate-pulse"
             />
           ))}
         </div>
       ) : visiblePosts.length === 0 ? (
-        <div className="bg-white dark:bg-[#141922] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 py-14 px-6 text-center">
-          <Compass className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-          <p className="font-display font-bold text-base">No posts found</p>
-          <p className="text-sm text-slate-500 mt-1">
-            Be the first to share an update in this category.
-          </p>
+        <div className="relative overflow-hidden bg-white dark:bg-slate-900/70 rounded-3xl border border-slate-200/70 dark:border-slate-800/70 py-16 px-6 text-center">
+          <div className="absolute inset-0 opacity-5">
+            <div className="absolute top-10 left-10 w-32 h-32 rounded-full bg-blue-500 blur-3xl" />
+            <div className="absolute bottom-10 right-10 w-32 h-32 rounded-full bg-violet-500 blur-3xl" />
+          </div>
+          <div className="relative">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-100 to-violet-100 dark:from-blue-950/50 dark:to-violet-950/50 flex items-center justify-center">
+              <Compass className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+            </div>
+            <p className="font-display font-bold text-lg">No posts found</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-xs mx-auto">
+              Be the first to share an update in this category.
+            </p>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
